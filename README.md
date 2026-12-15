@@ -1,12 +1,15 @@
 # Stormline — Weather-aware truck routing
 
-A React + Django route planner that compares up to three driving route alternatives using checkpoint-level wind, rain, snow, departure time, and load weight. The route recommendation follows the supplied risk priority order.
+A React + Django route planner that compares available driving route alternatives using checkpoint-level wind, rain, snow, departure time, and load weight. The route recommendation follows the supplied risk priority order.
+
+**Hosted demo:** https://stormline-weather-routing-g14b.onrender.com  
+**Health check:** https://stormline-weather-routing-g14b.onrender.com/api/health/
 
 ## What it does
 
 - Accepts origin, destination, departure date/time, load weight, and a 10 / 25 / 50 mile forecast sampling interval.
 - Geocodes the two submitted locations with Open-Meteo Geocoding (one lookup per field on form submission; no autocomplete).
-- Requests up to three route alternatives from OSRM and draws every returned route on a Leaflet/OpenStreetMap map.
+- Requests up to three route alternatives from OSRM and draws every returned route on a Leaflet/OpenStreetMap map. The upstream public OSRM service can return fewer than three distinct alternatives; the app reports that case and does not fabricate routes.
 - Interpolates checkpoint coordinates along each route at the selected road-mile interval and estimates checkpoint ETAs from route distance and routing duration.
 - Fetches hourly wind, rain, and snowfall forecasts from Open-Meteo in small batches.
 - Applies the supplied risk bands at the nearest hourly forecast to each checkpoint ETA. The 0–48 hour slider shifts the planned departure, then recalculates checkpoint risk and map colors.
@@ -63,7 +66,7 @@ The root `Dockerfile` builds the Vite app, copies the static bundle into Django,
 - `DJANGO_ALLOWED_HOSTS`: your service host name(s), comma-separated.
 - `OSRM_URL`: optional; defaults to the public OSRM demo router.
 
-Do not use the public OSRM demo service for high-volume or production traffic. Replace it with a service/provider whose terms and capacity match your deployment. The public OpenStreetMap tile service and public forecast/geocoding services also have fair-use limits; review provider terms and use a commercial or self-hosted option for sustained use. This repository does not include a hosted URL because deployment requires an account and a public GitHub repository owned by you.
+Do not use the public OSRM demo service for high-volume or production traffic. Replace it with a service/provider whose terms and capacity match your deployment. The public OpenStreetMap tile service and public forecast/geocoding services also have fair-use limits; review provider terms and use a commercial or self-hosted option for sustained use. The hosted demo runs on Render Free and may take a short time to wake after inactivity.
 
 ## Risk rules implemented
 
@@ -84,7 +87,7 @@ Open-Meteo wind is requested in mph and rain in inches/hour. Its snowfall rate i
 
 1. Enter two locations, a future departure, load weight, and spacing; submit to `/api/routes/`.
 2. Explain the Django pipeline: geocode → route alternatives → checkpoint interpolation → batched weather forecasts → per-checkpoint risk → deterministic route ranking.
-3. Compare the three route cards and show that every route/checkpoint is drawn; select a route to view its ETA/risk checkpoint list.
+3. Compare the available route cards and show that every returned route/checkpoint is drawn; select a route to view its ETA/risk checkpoint list.
 4. Move the forecast slider and click a checkpoint to inspect the shifted forecast and current risk.
 5. Change load weight to demonstrate the wind-load rules, then try an invalid/unknown location to show error recovery.
 6. Close with the limitations above, especially the non-truck-aware routing profile and provider alternative count.
@@ -107,3 +110,7 @@ Dockerfile               Single-service production build
 - [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 
 For Render deployment, the repository includes `render.yaml`; create a new Blueprint from the GitHub repository and review the generated environment variables before the first deploy. See [Render Blueprint reference](https://render.com/docs/blueprint-spec) and [Render Docker guide](https://render.com/docs/docker).
+
+
+
+

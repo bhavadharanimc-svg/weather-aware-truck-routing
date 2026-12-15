@@ -107,4 +107,3 @@ Dockerfile               Single-service production build
 - [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 
 For Render deployment, the repository includes `render.yaml`; create a new Blueprint from the GitHub repository and review the generated environment variables before the first deploy. See [Render Blueprint reference](https://render.com/docs/blueprint-spec) and [Render Docker guide](https://render.com/docs/docker).
-

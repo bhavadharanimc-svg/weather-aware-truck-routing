@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Polyline, Circle, CircleMarker, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, Polyline, Circle, CircleMarker, Tooltip, useMap } from 'react-leaflet';
 import { CloudRain, Clock3, Crosshair, Gauge, MapPinned, Navigation, Package, Route, ShieldAlert } from 'lucide-react';
+import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
+import { setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+
+setWorkerUrl(workerUrl);
 
 const API = import.meta.env.VITE_API_URL || '/api';
 const COLORS = { Low:'#35aa82', Moderate:'#e4b74e', High:'#ef8a45', Severe:'#db5361', 'No Travel':'#922d45', Unavailable:'#8894a0' };
@@ -24,6 +30,7 @@ function windAt(cp, hour, start, routeDuration, totalDistance, load){
  return {risk,weather:{windMph:wind,rainInPerHour:rain,snowInPerHour:snow}};
 }
 function Fit({routes}){const map=useMap();useEffect(()=>{const pts=routes.flatMap(r=>r.geometry.coordinates.map(([lng,lat])=>[lat,lng]));if(pts.length)map.fitBounds(pts,{padding:[32,32],maxZoom:8});},[routes,map]);return null;}
+function BaseMap(){const map=useMap();useEffect(()=>{const layer=maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}).addTo(map);return()=>map.removeLayer(layer);},[map]);return null;}
 function Checkpoint({cp,routeActive,selected,hour,start,duration,totalDistance,loadWeight,onSelect}){
  const data=windAt(cp,hour,start,duration,totalDistance,loadWeight);const color=COLORS[data.risk]||COLORS.Unavailable;
  return <CircleMarker center={[cp.coordinate[1],cp.coordinate[0]]} radius={selected?7:(routeActive?5:4)} pathOptions={{color:'#fff',weight:1.5,fillColor:color,fillOpacity:.93}} eventHandlers={{click:onSelect}}>
@@ -68,12 +75,12 @@ function App(){
     {chosen&&<div className="checkpoint-list"><div className="section-line"><span>SELECTED ROUTE CHECKPOINTS</span><span>{chosen.checkpoints.length} POINTS · {result.sampleMiles} MI SPACING</span></div><div className="checkpoint-scroll">{chosen.checkpoints.map((cp,i)=>{const current=windAt(cp,hour,result.departure,chosen.durationSeconds,chosen.distanceMiles,loadWeight);return <button className="checkpoint-row" key={i} onClick={()=>setDetails({checkpoint:cp,totalDistance:chosen.distanceMiles,duration:chosen.durationSeconds,routeId:chosen.id,index:i})}><span className="checkpoint-mile">{Math.round(cp.distanceMiles)}<small>mi</small></span><span className="checkpoint-eta">{fmtEta(new Date(new Date(cp.eta).getTime()+hour*3600000).toISOString())}</span><span className="checkpoint-risk"><i style={{background:COLORS[current.risk]||COLORS.Unavailable}}/>{current.risk}</span></button>})}</div></div>}    <div className="legend-block"><div className="section-line"><span>RISK SCALE</span><span>CHECKPOINT WEATHER</span></div><div className="risk-legend">{Object.entries(COLORS).filter(([k])=>k!=='Unavailable').map(([k,v])=><span key={k}><i style={{background:v}}/>{k}</span>)}</div></div>
    </aside>
    <section className="map-panel"><div className="map-topline"><div><span className="eyebrow">LIVE ROUTE MAP</span><strong>{chosen?`${chosen.distanceMiles} miles · ETA ${fmtEta(chosen.arrival)}`:'Your journey, in context'}</strong></div><div className="map-layer"><span className="layer-dot"/> WEATHER LAYER ACTIVE</div></div>
-    <div className="map-wrap"><MapContainer center={[39.5,-103]} zoom={4} scrollWheelZoom className="leaflet-map"><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
+    <div className="map-wrap"><MapContainer center={[39.5,-103]} zoom={4} scrollWheelZoom className="leaflet-map"><BaseMap/>
     {routes.map((r,i)=><Polyline key={r.id} positions={r.geometry.coordinates.map(([lng,lat])=>[lat,lng])} pathOptions={{color:r.id===recommended?'#de744d':r.id===active?'#477a98':'#8997a1',weight:r.id===active?5:3,opacity:r.id===active?.9:.55,dashArray:r.id===active?undefined:'7 7'}} eventHandlers={{click:()=>setActive(r.id)}}/>)}
     {routes.flatMap(r=>r.checkpoints.flatMap((cp,i)=>{const risk=windAt(cp,hour,result?.departure,r.durationSeconds,r.distanceMiles,loadWeight).risk;const center=[cp.coordinate[1],cp.coordinate[0]];return [<Circle key={`heat-${r.id}-${i}`} center={center} radius={Math.max(4000,Number(result.sampleMiles)*1609.34*.5)} pathOptions={{stroke:false,fillColor:COLORS[risk]||COLORS.Unavailable,fillOpacity:r.id===active ? .16 : .07}}/>,<Checkpoint key={`${r.id}-${i}`} cp={cp} routeActive={r.id===active} selected={details?.routeId===r.id&&details?.index===i} hour={hour} start={result?.departure} duration={r.durationSeconds} totalDistance={r.distanceMiles} loadWeight={loadWeight} onSelect={()=>setDetails({checkpoint:cp,totalDistance:r.distanceMiles,duration:r.durationSeconds,routeId:r.id,index:i})}/>]}))}
     {result&&<Fit routes={routes}/>}</MapContainer>
     {!routes.length&&<div className="map-empty"><div className="map-empty-icon"><MapPinned size={24}/></div><b>Weather along the way</b><span>Enter your trip to see route options<br/>and forecast checkpoints on the map.</span></div>}
-    <div className="map-credit">ROUTE · OSRM &nbsp; / &nbsp; MAP · OPENSTREETMAP</div>
+    <div className="map-credit">ROUTE · OSRM &nbsp; / &nbsp; MAP · OPENFREEMAP · OPENMAPTILES · OPENSTREETMAP</div>
     </div>
     <div className="forecast-panel"><div className="forecast-head"><div><span className="eyebrow">FORECAST EXPLORER</span><strong>See how conditions shift over time</strong></div><div className="forecast-stamp"><Clock3 size={14}/>{result?`Departure + ${hour} hr`:'0–48 hour window'}</div></div>
      <div className="slider-row"><span>NOW</span><input type="range" min="0" max="48" step="1" value={hour} onChange={e=>setHour(Number(e.target.value))} style={{'--progress':`${hour/48*100}%`}}/><span>+48H</span><output>+{hour}h</output></div>
@@ -86,6 +93,7 @@ function App(){
  </main>;
 }
 export default App;
+
 
 
 

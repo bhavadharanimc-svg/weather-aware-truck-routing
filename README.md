@@ -9,7 +9,7 @@ A React + Django route planner that compares available driving route alternative
 
 - Accepts origin, destination, departure date/time, load weight, and a 10 / 25 / 50 mile forecast sampling interval.
 - Geocodes the two submitted locations with Open-Meteo Geocoding (one lookup per field on form submission; no autocomplete).
-- Requests up to three route alternatives from OSRM and draws every returned route on a Leaflet/OpenStreetMap map. The upstream public OSRM service can return fewer than three distinct alternatives; the app reports that case and does not fabricate routes.
+- Requests up to three route alternatives from OSRM and draws every returned route on a Leaflet map. The upstream public OSRM service can return fewer than three distinct alternatives; the app reports that case and does not fabricate routes.
 - Interpolates checkpoint coordinates along each route at the selected road-mile interval and estimates checkpoint ETAs from route distance and routing duration.
 - Fetches hourly wind, rain, and snowfall forecasts from Open-Meteo in small batches.
 - Applies the supplied risk bands at the nearest hourly forecast to each checkpoint ETA. The 0–48 hour slider shifts the planned departure, then recalculates checkpoint risk and map colors.
@@ -26,7 +26,7 @@ React + Vite + Leaflet
 Django JSON API ── Open-Meteo Geocoding
        │            Open-Meteo hourly forecast
        └────────── OSRM routing alternatives
-                    OpenStreetMap map tiles
+                    OpenFreeMap vector tiles (OpenMapTiles and OpenStreetMap data)
 ```
 
 The app is stateless and does not need a database. Django calculates all checkpoint weather and route scores. React updates the map and checkpoint labels as the forecast slider moves.
@@ -66,7 +66,7 @@ The root `Dockerfile` builds the Vite app, copies the static bundle into Django,
 - `DJANGO_ALLOWED_HOSTS`: your service host name(s), comma-separated.
 - `OSRM_URL`: optional; defaults to the public OSRM demo router.
 
-Do not use the public OSRM demo service for high-volume or production traffic. Replace it with a service/provider whose terms and capacity match your deployment. The public OpenStreetMap tile service and public forecast/geocoding services also have fair-use limits; review provider terms and use a commercial or self-hosted option for sustained use. The hosted demo runs on Render Free and may take a short time to wake after inactivity.
+Do not use the public OSRM demo service for high-volume or production traffic. Replace it with a service/provider whose terms and capacity match your deployment. The OpenFreeMap public tile instance is provided as-is; review its terms and availability before relying on it for sustained use. Forecast/geocoding providers also have usage terms. The hosted demo runs on Render Free and may take a short time to wake after inactivity.
 
 ## Risk rules implemented
 
@@ -107,9 +107,11 @@ Dockerfile               Single-service production build
 - [OSRM HTTP routing API](https://project-osrm.org/docs/v26.6.1/http)
 - [Open-Meteo Forecast API](https://open-meteo.com/en/docs)
 - [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
-- [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+- [OpenFreeMap quick start and map attribution](https://openfreemap.org/quick_start/)
+- [OpenFreeMap terms](https://openfreemap.org/tos/)
 
 For Render deployment, the repository includes `render.yaml`; create a new Blueprint from the GitHub repository and review the generated environment variables before the first deploy. See [Render Blueprint reference](https://render.com/docs/blueprint-spec) and [Render Docker guide](https://render.com/docs/docker).
+
 
 
 

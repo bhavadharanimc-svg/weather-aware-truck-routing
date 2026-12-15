@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     healthCheckPath: /api/health/
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: DJANGO_DEBUG
         value: "false"
@@ -14,3 +14,5 @@ services:
         value: .onrender.com
       - key: CORS_ALLOW_ALL
         value: "false"
+
+
